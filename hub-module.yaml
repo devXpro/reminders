@@ -1,0 +1,578 @@
+# yaml-language-server: $schema=<family-hub checkout>/pkg/contract/schema.json
+# The Family Hub manifest (family-hub docs/CONTRACT.md). Check it with
+#   go -C <family-hub checkout> run ./cmd/hubctl module check <this directory>
+contract: 1
+id: reminders
+name: Reminders
+description: >-
+  Reminders that ring your phone and watch as a call, once or repeating, for you or shared with others of the
+  family (each of them is rung); answer to hear it, decline to snooze. Also links to a phone.
+version: "2.3.0"
+http:
+  port: 8080
+  health: /healthz
+  mcp: /mcp
+tools:
+  - name: reminder_add
+    title: Add a reminder
+    description: Once or repeating; it rings your phone and watch as a call.
+    access: write
+  - name: reminder_list
+    title: List your reminders
+    access: read
+  - name: reminder_people
+    title: People you can remind
+    access: read
+  - name: reminder_update
+    title: Change a reminder
+    access: write
+  - name: reminder_pause
+    title: Pause or resume a reminder
+    access: write
+  - name: reminder_snooze
+    title: Snooze a reminder
+    access: write
+  - name: reminder_done
+    title: Mark a reminder done
+    description: Finishes a one-off, or skips the next run of a repeat.
+    access: write
+  - name: reminder_delete
+    title: Delete a reminder
+    access: write
+  - name: reminder_history
+    title: When reminders rang and who heard them
+    access: read
+  - name: reminder_settings
+    title: Your time zone
+    access: write
+  - name: link_send
+    title: Send a link to a phone
+    description: A Google Maps route, a video, any link, to the family's phones (the Family Hub app); a tap opens it.
+    access: write
+# The module serves DELETE /hub/v1/person/{person} (docs/API.md, "Hub calls").
+person_delete: true
+# The rings (calls) and the links (alerts) go out through the hub: the module writes them to its outbox
+# (docs/API.md, "The ring" and "Links").
+notify: [alert, call]
+tab:
+  title:
+    en: Reminders
+    ru: Напоминания
+    uk: Нагадування
+    pl: Przypomnienia
+    de: Erinnerungen
+    es: Recordatorios
+    fr: Rappels
+    it: Promemoria
+    pt-BR: Lembretes
+    nl: Herinneringen
+    tr: Hatırlatıcılar
+    ar: التذكيرات
+    zh-Hans: 提醒事项
+    zh-Hant: 提醒事項
+  icon: bell
+# The forms the tab's Add and each reminder's Edit open (docs/API.md, "The forms"). The repeating reminder's form
+# has no time: its schedule stays with the assistant.
+forms:
+  new_reminder:
+    title:
+      en: New reminder
+      ru: Новое напоминание
+      uk: Нове нагадування
+      pl: Nowe przypomnienie
+      de: Neue Erinnerung
+      es: Nuevo recordatorio
+      fr: Nouveau rappel
+      it: Nuovo promemoria
+      pt-BR: Novo lembrete
+      nl: Nieuwe herinnering
+      tr: Yeni hatırlatıcı
+      ar: تذكير جديد
+      zh-Hans: 新提醒
+      zh-Hant: 新提醒
+    submit:
+      en: Add
+      ru: Добавить
+      uk: Додати
+      pl: Dodaj
+      de: Hinzufügen
+      es: Añadir
+      fr: Ajouter
+      it: Aggiungi
+      pt-BR: Adicionar
+      nl: Toevoegen
+      tr: Ekle
+      ar: إضافة
+      zh-Hans: 添加
+      zh-Hant: 新增
+    fields:
+      - key: emoji
+        type: emoji
+        label:
+          en: Emoji
+          ru: Эмодзи
+          uk: Емодзі
+          pl: Emoji
+          de: Emoji
+          es: Emoji
+          fr: Émoji
+          it: Emoji
+          pt-BR: Emoji
+          nl: Emoji
+          tr: Emoji
+          ar: إيموجي
+          zh-Hans: 表情
+          zh-Hant: 表情
+      - key: title
+        type: text
+        required: true
+        label:
+          en: Title
+          ru: Заголовок
+          uk: Заголовок
+          pl: Tytuł
+          de: Titel
+          es: Título
+          fr: Titre
+          it: Titolo
+          pt-BR: Título
+          nl: Titel
+          tr: Başlık
+          ar: العنوان
+          zh-Hans: 标题
+          zh-Hant: 標題
+      - key: body
+        type: textarea
+        label:
+          en: Text
+          ru: Текст
+          uk: Текст
+          pl: Tekst
+          de: Text
+          es: Texto
+          fr: Texte
+          it: Testo
+          pt-BR: Texto
+          nl: Tekst
+          tr: Metin
+          ar: النص
+          zh-Hans: 文字
+          zh-Hant: 文字
+      - key: when
+        type: datetime
+        required: true
+        label:
+          en: When
+          ru: Когда
+          uk: Коли
+          pl: Kiedy
+          de: Wann
+          es: Cuándo
+          fr: Quand
+          it: Quando
+          pt-BR: Quando
+          nl: Wanneer
+          tr: Ne zaman
+          ar: متى
+          zh-Hans: 时间
+          zh-Hant: 時間
+      - key: for
+        type: people
+        required: true
+        label:
+          en: For whom
+          ru: Для кого
+          uk: Для кого
+          pl: Dla kogo
+          de: Für wen
+          es: Para quién
+          fr: Pour qui
+          it: Per chi
+          pt-BR: Para quem
+          nl: Voor wie
+          tr: Kimin için
+          ar: لمن
+          zh-Hans: 提醒谁
+          zh-Hant: 提醒誰
+      - key: alert
+        type: choice
+        label:
+          en: How to remind
+          ru: Как напомнить
+          uk: Як нагадати
+          pl: Jak przypomnieć
+          de: Wie erinnern
+          es: Cómo recordar
+          fr: Comment rappeler
+          it: Come ricordare
+          pt-BR: Como lembrar
+          nl: Hoe herinneren
+          tr: Nasıl hatırlatılsın
+          ar: كيف يتم التذكير
+          zh-Hans: 提醒方式
+          zh-Hant: 提醒方式
+        options:
+          - id: call
+            label:
+              en: Call
+              ru: Звонок
+              uk: Дзвінок
+              pl: Połączenie
+              de: Anruf
+              es: Llamada
+              fr: Appel
+              it: Chiamata
+              pt-BR: Chamada
+              nl: Oproep
+              tr: Arama
+              ar: مكالمة
+              zh-Hans: 来电
+              zh-Hant: 來電
+          - id: none
+            label:
+              en: List only
+              ru: Только в списке
+              uk: Лише в списку
+              pl: Tylko na liście
+              de: Nur in der Liste
+              es: Solo en la lista
+              fr: Dans la liste seulement
+              it: "Solo nell'elenco"
+              pt-BR: Só na lista
+              nl: Alleen in de lijst
+              tr: Yalnızca listede
+              ar: في القائمة فقط
+              zh-Hans: 仅在列表中
+              zh-Hant: 僅在列表中
+  edit_reminder:
+    title:
+      en: Change reminder
+      ru: Изменить напоминание
+      uk: Змінити нагадування
+      pl: Zmień przypomnienie
+      de: Erinnerung ändern
+      es: Cambiar recordatorio
+      fr: Modifier le rappel
+      it: Modifica promemoria
+      pt-BR: Alterar lembrete
+      nl: Herinnering wijzigen
+      tr: Hatırlatıcıyı değiştir
+      ar: تغيير التذكير
+      zh-Hans: 修改提醒
+      zh-Hant: 修改提醒
+    submit:
+      en: Save
+      ru: Сохранить
+      uk: Зберегти
+      pl: Zapisz
+      de: Speichern
+      es: Guardar
+      fr: Enregistrer
+      it: Salva
+      pt-BR: Salvar
+      nl: Opslaan
+      tr: Kaydet
+      ar: حفظ
+      zh-Hans: 保存
+      zh-Hant: 儲存
+    fields:
+      - key: emoji
+        type: emoji
+        label:
+          en: Emoji
+          ru: Эмодзи
+          uk: Емодзі
+          pl: Emoji
+          de: Emoji
+          es: Emoji
+          fr: Émoji
+          it: Emoji
+          pt-BR: Emoji
+          nl: Emoji
+          tr: Emoji
+          ar: إيموجي
+          zh-Hans: 表情
+          zh-Hant: 表情
+      - key: title
+        type: text
+        required: true
+        label:
+          en: Title
+          ru: Заголовок
+          uk: Заголовок
+          pl: Tytuł
+          de: Titel
+          es: Título
+          fr: Titre
+          it: Titolo
+          pt-BR: Título
+          nl: Titel
+          tr: Başlık
+          ar: العنوان
+          zh-Hans: 标题
+          zh-Hant: 標題
+      - key: body
+        type: textarea
+        label:
+          en: Text
+          ru: Текст
+          uk: Текст
+          pl: Tekst
+          de: Text
+          es: Texto
+          fr: Texte
+          it: Testo
+          pt-BR: Texto
+          nl: Tekst
+          tr: Metin
+          ar: النص
+          zh-Hans: 文字
+          zh-Hant: 文字
+      - key: when
+        type: datetime
+        required: true
+        label:
+          en: When
+          ru: Когда
+          uk: Коли
+          pl: Kiedy
+          de: Wann
+          es: Cuándo
+          fr: Quand
+          it: Quando
+          pt-BR: Quando
+          nl: Wanneer
+          tr: Ne zaman
+          ar: متى
+          zh-Hans: 时间
+          zh-Hant: 時間
+      - key: for
+        type: people
+        required: true
+        label:
+          en: For whom
+          ru: Для кого
+          uk: Для кого
+          pl: Dla kogo
+          de: Für wen
+          es: Para quién
+          fr: Pour qui
+          it: Per chi
+          pt-BR: Para quem
+          nl: Voor wie
+          tr: Kimin için
+          ar: لمن
+          zh-Hans: 提醒谁
+          zh-Hant: 提醒誰
+      - key: alert
+        type: choice
+        label:
+          en: How to remind
+          ru: Как напомнить
+          uk: Як нагадати
+          pl: Jak przypomnieć
+          de: Wie erinnern
+          es: Cómo recordar
+          fr: Comment rappeler
+          it: Come ricordare
+          pt-BR: Como lembrar
+          nl: Hoe herinneren
+          tr: Nasıl hatırlatılsın
+          ar: كيف يتم التذكير
+          zh-Hans: 提醒方式
+          zh-Hant: 提醒方式
+        options:
+          - id: call
+            label:
+              en: Call
+              ru: Звонок
+              uk: Дзвінок
+              pl: Połączenie
+              de: Anruf
+              es: Llamada
+              fr: Appel
+              it: Chiamata
+              pt-BR: Chamada
+              nl: Oproep
+              tr: Arama
+              ar: مكالمة
+              zh-Hans: 来电
+              zh-Hant: 來電
+          - id: none
+            label:
+              en: List only
+              ru: Только в списке
+              uk: Лише в списку
+              pl: Tylko na liście
+              de: Nur in der Liste
+              es: Solo en la lista
+              fr: Dans la liste seulement
+              it: "Solo nell'elenco"
+              pt-BR: Só na lista
+              nl: Alleen in de lijst
+              tr: Yalnızca listede
+              ar: في القائمة فقط
+              zh-Hans: 仅在列表中
+              zh-Hant: 僅在列表中
+  edit_repeating_reminder:
+    title:
+      en: Change reminder
+      ru: Изменить напоминание
+      uk: Змінити нагадування
+      pl: Zmień przypomnienie
+      de: Erinnerung ändern
+      es: Cambiar recordatorio
+      fr: Modifier le rappel
+      it: Modifica promemoria
+      pt-BR: Alterar lembrete
+      nl: Herinnering wijzigen
+      tr: Hatırlatıcıyı değiştir
+      ar: تغيير التذكير
+      zh-Hans: 修改提醒
+      zh-Hant: 修改提醒
+    submit:
+      en: Save
+      ru: Сохранить
+      uk: Зберегти
+      pl: Zapisz
+      de: Speichern
+      es: Guardar
+      fr: Enregistrer
+      it: Salva
+      pt-BR: Salvar
+      nl: Opslaan
+      tr: Kaydet
+      ar: حفظ
+      zh-Hans: 保存
+      zh-Hant: 儲存
+    fields:
+      - key: emoji
+        type: emoji
+        label:
+          en: Emoji
+          ru: Эмодзи
+          uk: Емодзі
+          pl: Emoji
+          de: Emoji
+          es: Emoji
+          fr: Émoji
+          it: Emoji
+          pt-BR: Emoji
+          nl: Emoji
+          tr: Emoji
+          ar: إيموجي
+          zh-Hans: 表情
+          zh-Hant: 表情
+      - key: title
+        type: text
+        required: true
+        label:
+          en: Title
+          ru: Заголовок
+          uk: Заголовок
+          pl: Tytuł
+          de: Titel
+          es: Título
+          fr: Titre
+          it: Titolo
+          pt-BR: Título
+          nl: Titel
+          tr: Başlık
+          ar: العنوان
+          zh-Hans: 标题
+          zh-Hant: 標題
+      - key: body
+        type: textarea
+        label:
+          en: Text
+          ru: Текст
+          uk: Текст
+          pl: Tekst
+          de: Text
+          es: Texto
+          fr: Texte
+          it: Testo
+          pt-BR: Texto
+          nl: Tekst
+          tr: Metin
+          ar: النص
+          zh-Hans: 文字
+          zh-Hant: 文字
+      - key: for
+        type: people
+        required: true
+        label:
+          en: For whom
+          ru: Для кого
+          uk: Для кого
+          pl: Dla kogo
+          de: Für wen
+          es: Para quién
+          fr: Pour qui
+          it: Per chi
+          pt-BR: Para quem
+          nl: Voor wie
+          tr: Kimin için
+          ar: لمن
+          zh-Hans: 提醒谁
+          zh-Hant: 提醒誰
+      - key: alert
+        type: choice
+        label:
+          en: How to remind
+          ru: Как напомнить
+          uk: Як нагадати
+          pl: Jak przypomnieć
+          de: Wie erinnern
+          es: Cómo recordar
+          fr: Comment rappeler
+          it: Come ricordare
+          pt-BR: Como lembrar
+          nl: Hoe herinneren
+          tr: Nasıl hatırlatılsın
+          ar: كيف يتم التذكير
+          zh-Hans: 提醒方式
+          zh-Hant: 提醒方式
+        options:
+          - id: call
+            label:
+              en: Call
+              ru: Звонок
+              uk: Дзвінок
+              pl: Połączenie
+              de: Anruf
+              es: Llamada
+              fr: Appel
+              it: Chiamata
+              pt-BR: Chamada
+              nl: Oproep
+              tr: Arama
+              ar: مكالمة
+              zh-Hans: 来电
+              zh-Hant: 來電
+          - id: none
+            label:
+              en: List only
+              ru: Только в списке
+              uk: Лише в списку
+              pl: Tylko na liście
+              de: Nur in der Liste
+              es: Solo en la lista
+              fr: Dans la liste seulement
+              it: "Solo nell'elenco"
+              pt-BR: Só na lista
+              nl: Alleen in de lijst
+              tr: Yalnızca listede
+              ar: في القائمة فقط
+              zh-Hans: 仅在列表中
+              zh-Hant: 僅在列表中
+processes:
+  # The ringer: one worker holds a lease in the database and asks the hub for the rings that are due.
+  worker:
+    command: ["/reminders", "worker"]
+storage:
+  database: mongo
+limits:
+  memory: 256m
+  cpus: 0.5
+  pids: 128
