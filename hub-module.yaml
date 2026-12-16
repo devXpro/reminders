@@ -158,6 +158,21 @@ forms:
           ar: النص
           zh-Hans: 文字
           zh-Hant: 文字
+        help:
+          en: "It's read aloud when you answer the call."
+          ru: Его прочитают вслух, когда ответишь на звонок.
+          uk: Його прочитають вголос, коли відповіси на дзвінок.
+          pl: Zostanie odczytany na głos, gdy odbierzesz połączenie.
+          de: Wird vorgelesen, wenn du den Anruf annimmst.
+          es: Se leerá en voz alta cuando contestes la llamada.
+          fr: "Il sera lu à voix haute quand tu répondras à l'appel."
+          it: Verrà letto ad alta voce quando rispondi alla chiamata.
+          pt-BR: Será lido em voz alta quando você atender a ligação.
+          nl: Wordt voorgelezen als je het gesprek aanneemt.
+          tr: Aramayı yanıtladığında sesli okunur.
+          ar: سيُقرأ بصوت عالٍ عند الرد على المكالمة.
+          zh-Hans: 接听来电时会朗读出来。
+          zh-Hant: 接聽來電時會朗讀出來。
       - key: when
         type: datetime
         required: true
@@ -328,6 +343,21 @@ forms:
           ar: النص
           zh-Hans: 文字
           zh-Hant: 文字
+        help:
+          en: "It's read aloud when you answer the call."
+          ru: Его прочитают вслух, когда ответишь на звонок.
+          uk: Його прочитають вголос, коли відповіси на дзвінок.
+          pl: Zostanie odczytany na głos, gdy odbierzesz połączenie.
+          de: Wird vorgelesen, wenn du den Anruf annimmst.
+          es: Se leerá en voz alta cuando contestes la llamada.
+          fr: "Il sera lu à voix haute quand tu répondras à l'appel."
+          it: Verrà letto ad alta voce quando rispondi alla chiamata.
+          pt-BR: Será lido em voz alta quando você atender a ligação.
+          nl: Wordt voorgelezen als je het gesprek aanneemt.
+          tr: Aramayı yanıtladığında sesli okunur.
+          ar: سيُقرأ بصوت عالٍ عند الرد على المكالمة.
+          zh-Hans: 接听来电时会朗读出来。
+          zh-Hant: 接聽來電時會朗讀出來。
       - key: when
         type: datetime
         required: true
@@ -498,6 +528,21 @@ forms:
           ar: النص
           zh-Hans: 文字
           zh-Hant: 文字
+        help:
+          en: "It's read aloud when you answer the call."
+          ru: Его прочитают вслух, когда ответишь на звонок.
+          uk: Його прочитають вголос, коли відповіси на дзвінок.
+          pl: Zostanie odczytany na głos, gdy odbierzesz połączenie.
+          de: Wird vorgelesen, wenn du den Anruf annimmst.
+          es: Se leerá en voz alta cuando contestes la llamada.
+          fr: "Il sera lu à voix haute quand tu répondras à l'appel."
+          it: Verrà letto ad alta voce quando rispondi alla chiamata.
+          pt-BR: Será lido em voz alta quando você atender a ligação.
+          nl: Wordt voorgelezen als je het gesprek aanneemt.
+          tr: Aramayı yanıtladığında sesli okunur.
+          ar: سيُقرأ بصوت عالٍ عند الرد على المكالمة.
+          zh-Hans: 接听来电时会朗读出来。
+          zh-Hant: 接聽來電時會朗讀出來。
       - key: for
         type: people
         required: true

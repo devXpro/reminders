@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"fmt"
+	"os"
 	"testing"
 	"time"
 
@@ -259,5 +260,74 @@ func TestThePageFacts(t *testing.T) {
 	require.NoError(t, err)
 	for _, f := range block(t, r.page(t, alice, "en", SectionSoon, w.ID), contract.BlockFacts).Facts {
 		assert.NotEqual(t, "Last call", f.Label)
+	}
+}
+
+// Every action of a row and of a page carries the icon of its kind, one of the hub's TabIcons.
+func TestActionIcons(t *testing.T) {
+	r := newRig(t, "2026-12-09 09:00")
+	ctx := context.Background()
+	r.seeAll(t)
+	_, err := r.s.Create(ctx, alice, Input{Title: ptr("rang"), Schedule: onceAt(t, "2026-12-09 09:05")})
+	require.NoError(t, err)
+	paused, err := r.s.Create(ctx, alice, Input{Title: ptr("paused"), Schedule: onceAt(t, "2026-12-09 18:00")})
+	require.NoError(t, err)
+	_, err = r.s.Action(ctx, alice, paused.ID, "pause", 0)
+	require.NoError(t, err)
+	_, err = r.s.Create(ctx, alice, Input{Title: ptr("plain"), Schedule: onceAt(t, "2026-12-09 19:00")})
+	require.NoError(t, err)
+	r.clock.Set(local(t, "2026-12-09 09:05"))
+	r.tick(t)
+
+	want := map[string]string{ActionDone: "checkmark", ActionSnooze: "alarm", ActionPause: "pause", ActionResume: "play",
+		ActionEdit: "pencil", ActionDelete: "trash"}
+	seen := map[string]bool{}
+	check := func(as ...contract.TabAction) {
+		for _, a := range as {
+			assert.Equal(t, want[a.ID], a.Icon, a.ID)
+			assert.Contains(t, contract.TabIcons, a.Icon)
+			seen[a.ID] = true
+		}
+	}
+	doc := r.tab(t, alice, "en")
+	for _, s := range doc.Sections {
+		for _, row := range s.Rows {
+			check(row.Actions...)
+			p := r.page(t, alice, "en", s.ID, row.ID)
+			check(p.Actions...)
+			if p.Edit != nil {
+				check(*p.Edit)
+			}
+		}
+	}
+	for id := range want {
+		assert.True(t, seen[id], id+" is offered somewhere in this tab")
+	}
+	assert.Equal(t, "plus", doc.Actions[0].Icon)
+}
+
+// The reminder's text field tells what the text is for, in the 14 languages of the manifest.
+func TestTheTextFieldsHelp(t *testing.T) {
+	data, err := os.ReadFile("../../" + contract.ManifestFile)
+	require.NoError(t, err)
+	m, err := contract.Parse(data)
+	require.NoError(t, err)
+	langs := make([]string, 0, len(m.Tab.Title))
+	for lang := range m.Tab.Title {
+		langs = append(langs, lang)
+	}
+	require.Len(t, langs, 14)
+	for name, form := range m.Forms {
+		for _, f := range form.Fields {
+			if f.Key != "body" {
+				continue
+			}
+			assert.Equal(t, "It's read aloud when you answer the call.", f.Help["en"], name)
+			assert.Equal(t, "Его прочитают вслух, когда ответишь на звонок.", f.Help["ru"], name)
+			for _, lang := range langs {
+				assert.NotEmpty(t, f.Help[lang], name+" "+lang)
+			}
+			assert.Len(t, f.Help, 14, name)
+		}
 	}
 }

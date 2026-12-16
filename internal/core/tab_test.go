@@ -108,9 +108,10 @@ func TestTheTab(t *testing.T) {
 	you := contract.TabPerson{ID: alice.Sub, Name: "Вы", Initial: "A", Me: true}
 	assert.Equal(t, contract.TabRow{ID: dentist.ID, Title: "Dentist", Emoji: "🦷", Detail: "18:00",
 		Page: true, // no day for today, no badge for a plain call, no people when it is for the viewer alone
-		Actions: []contract.TabAction{{ID: ActionDone, Title: "Готово"}, {ID: ActionPause, Title: "Пауза"},
-			{ID: ActionEdit, Title: "Изменить", Form: FormEditReminder},
-			{ID: ActionDelete, Title: "Удалить", Style: contract.ActionDestructive, Confirm: "Удалить напоминание?"}}}, got)
+		Actions: []contract.TabAction{{ID: ActionDone, Title: "Готово", Icon: "checkmark"}, {ID: ActionPause, Title: "Пауза", Icon: "pause"},
+			{ID: ActionEdit, Title: "Изменить", Form: FormEditReminder, Icon: "pencil"},
+			{ID: ActionDelete, Title: "Удалить", Style: contract.ActionDestructive, Confirm: "Удалить напоминание?",
+				Icon: "trash"}}}, got)
 
 	got = row(t, doc, SectionSoon, gift.ID)
 	assert.Empty(t, got.Subtitle)

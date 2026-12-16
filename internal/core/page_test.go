@@ -79,7 +79,7 @@ func TestThePageOfAOneOff(t *testing.T) {
 	assert.Equal(t, []string{ActionDone, ActionPause, ActionDelete}, pageActions(p))
 	assert.Equal(t, contract.ActionDestructive, p.Actions[2].Style)
 	assert.NotEmpty(t, p.Actions[2].Confirm)
-	assert.Equal(t, &contract.TabAction{ID: ActionEdit, Title: "Изменить", Form: FormEditReminder}, p.Edit)
+	assert.Equal(t, &contract.TabAction{ID: ActionEdit, Title: "Изменить", Form: FormEditReminder, Icon: "pencil"}, p.Edit)
 	assert.LessOrEqual(t, len(p.Actions), contract.TabMaxActions)
 
 	// The same page for a recipient; the order of people starts with the viewer.

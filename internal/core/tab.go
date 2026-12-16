@@ -40,6 +40,17 @@ const (
 	ActionDelete = "delete"
 )
 
+// Icons of the actions (names of the hub's TabIcons), drawn in menus, swipes and the page's buttons.
+const (
+	IconDone   = "checkmark"
+	IconSnooze = "alarm"
+	IconPause  = "pause"
+	IconResume = "play"
+	IconEdit   = "pencil"
+	IconDelete = "trash"
+	IconAdd    = "plus"
+)
+
 // Timing of the tab.
 const (
 	RecentFor    = 3 * 24 * time.Hour // how far back "Recent" looks
@@ -156,7 +167,7 @@ func (st *tabState) document(items []View) contract.TabDocument {
 	}
 	doc := contract.TabDocument{Version: contract.TabDocumentVersion, Title: x.title, Sections: []contract.TabSection{},
 		Empty: &contract.TabEmpty{Title: x.emptyTitle, Text: x.emptyText}, RefreshAfter: TabRefresh,
-		Actions: []contract.TabAction{{ID: ActionAdd, Title: x.addAction, Form: FormNewReminder, Icon: "plus"}}}
+		Actions: []contract.TabAction{{ID: ActionAdd, Title: x.addAction, Form: FormNewReminder, Icon: IconAdd}}}
 	for _, sec := range []struct{ id, title string }{{SectionToday, x.today}, {SectionSoon, x.soon},
 		{SectionLater, x.later}, {SectionRepeating, x.repeating}, {SectionPaused, x.paused}, {SectionRecent, x.recent}} {
 		rs := rows[sec.id]
@@ -256,7 +267,7 @@ func (st *tabState) upcoming(v View, d int64) contract.TabRow {
 	}
 	r.Subtitle = clipChars(r.Subtitle, contract.TabMaxSubtitle)
 	if v.Status == store.StatusPaused {
-		r.Actions = []contract.TabAction{{ID: ActionResume, Title: x.resume}}
+		r.Actions = []contract.TabAction{{ID: ActionResume, Title: x.resume, Icon: IconResume}}
 		if kind := editForm(v); kind != "" {
 			r.Actions = append(r.Actions, st.editAction(kind))
 		}
@@ -269,9 +280,9 @@ func (st *tabState) upcoming(v View, d int64) contract.TabRow {
 	case v.Alert == AlertNone:
 		r.Badge = &contract.TabBadge{Text: x.badgeQuiet, Tone: contract.ToneNeutral}
 	}
-	r.Actions = []contract.TabAction{{ID: ActionDone, Title: x.done}, {ID: ActionPause, Title: x.pause}}
+	r.Actions = []contract.TabAction{{ID: ActionDone, Title: x.done, Icon: IconDone}, {ID: ActionPause, Title: x.pause, Icon: IconPause}}
 	if st.canSnooze(v) {
-		r.Actions = append(r.Actions, contract.TabAction{ID: ActionSnooze, Title: x.snooze})
+		r.Actions = append(r.Actions, contract.TabAction{ID: ActionSnooze, Title: x.snooze, Icon: IconSnooze})
 	} else if kind := editForm(v); kind != "" { // a row has at most contract.TabMaxActions: Edit waits while Snooze is offered
 		r.Actions = append(r.Actions, st.editAction(kind))
 	}
@@ -386,7 +397,7 @@ func (st *tabState) recent(v View) (contract.TabRow, int64, bool) {
 	}
 	r.Detail = x.rowWhen(time.UnixMilli(at).In(st.loc), st.now)
 	if st.canSnooze(v) {
-		r.Actions = append(r.Actions, contract.TabAction{ID: ActionSnooze, Title: x.snooze})
+		r.Actions = append(r.Actions, contract.TabAction{ID: ActionSnooze, Title: x.snooze, Icon: IconSnooze})
 	}
 	r.Actions = append(r.Actions, st.deleteAction())
 	return r, at, true
@@ -487,12 +498,12 @@ func (st *tabState) canSnooze(v View) bool {
 }
 
 func (st *tabState) deleteAction() contract.TabAction {
-	return contract.TabAction{ID: ActionDelete, Title: st.x.remove, Style: contract.ActionDestructive, Confirm: st.x.confirm}
+	return contract.TabAction{ID: ActionDelete, Title: st.x.remove, Style: contract.ActionDestructive, Confirm: st.x.confirm, Icon: IconDelete}
 }
 
 // editAction opens the form of kind (FormEditReminder or FormEditRepeating).
 func (st *tabState) editAction(form string) contract.TabAction {
-	return contract.TabAction{ID: ActionEdit, Title: st.x.editAction, Form: form}
+	return contract.TabAction{ID: ActionEdit, Title: st.x.editAction, Form: form, Icon: IconEdit}
 }
 
 // TabAction runs an action of a row of the person's tab, when the tab as it is now still has that row and that

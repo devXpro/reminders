@@ -10,7 +10,10 @@ The tab's content for the hub's visual polish.
 - A row shows its people only when the reminder is not for the viewer alone, and the viewer's circle carries the
   first letter of their own name, not of the word "You".
 - The row's page has "Last call" (with the device) and, for someone else's reminder, "Author".
-- The "Add" action carries the `plus` icon.
+- Every action carries an icon (done `checkmark`, snooze `alarm`, pause `pause`, resume `play`, edit `pencil`, delete
+  `trash`, add `plus`), drawn in menus, swipes and the page's buttons. This needs a hub that knows those icon names.
+- The text field of the reminder forms says what it is for ("It's read aloud when you answer the call."), in the 14
+  languages of the manifest.
 
 ## 2.3.0 - 2026-12-13
 
