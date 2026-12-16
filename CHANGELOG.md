@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 2.4.0 - unreleased
+## 2.4.0 - 2026-12-16
 
 The tab's content for the hub's visual polish. Needs Family Hub v1.15.0.
 
