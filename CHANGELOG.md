@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+The tab's content for the hub's visual polish.
+
+- A row's `detail` is one day-first phrase ("Tomorrow, 19:00", "Fri, 18 Dec, 19:00", "1 Mar 2027, 19:00"), with no
+  `subtitle`; a repeat keeps its time and its words. Recent rows say when the call was ("Yesterday, 15:10") and, only
+  when it matters, what became of it ("You declined", "Dana: heard", "no devices"); the device is no longer in the list.
+- A row shows its people only when the reminder is not for the viewer alone, and the viewer's circle carries the
+  first letter of their own name, not of the word "You".
+- The row's page has "Last call" (with the device) and, for someone else's reminder, "Author".
+- The "Add" action carries the `plus` icon.
+
 ## 2.3.0 - 2026-12-13
 
 The first public release. Fixes from a security review: one person or one family can no longer break, flood or slow

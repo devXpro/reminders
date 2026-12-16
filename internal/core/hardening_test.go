@@ -104,7 +104,7 @@ func TestDeclinesInARowEnd(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, store.StatusFinished, got.Status, "the one-off is over")
 	doc := r.tab(t, alice, "en")
-	assert.Equal(t, "declined", row(t, doc, SectionRecent, v.ID).Subtitle)
+	assert.Equal(t, "You declined", row(t, doc, SectionRecent, v.ID).Subtitle)
 }
 
 // The Edit form offers every person a reminder is for, also in a family of more people than the form's 20 options,

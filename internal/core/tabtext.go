@@ -5,6 +5,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/devXpro/reminders/internal/schedule"
 )
@@ -49,6 +51,15 @@ type texts struct {
 	pageFor, pageText, pageWhen                        string
 	factNext, factRepeat, factStatus, factSnoozed      string
 	statusWaiting, statusPaused, repeatNone, pageQuiet string
+	factLast, factAuthor                               string // the last call and who made the reminder
+
+	// The recent rows' short words.
+	notDelivered string // %s: why (undelivered)
+	dayYesterday string
+	snoozedMin   string // %d minutes
+	declinedYou  string // the viewer's own declined call
+	heardOn      string // %s: the device
+	missedShort  string // why a call was missed
 }
 
 var english = texts{
@@ -72,10 +83,10 @@ var english = texts{
 	ringing: "ringing now", heard: "heard", snoozedFor: "snoozed for %d min", unheard: "nobody answered",
 	missed: "missed: the hub was down", silent: "no call", ended: "stopped", finished: "finished",
 	declined: "declined",
-	undelivered: map[string]string{"no_devices": "not delivered: no devices", "off": "not delivered: calls off",
-		"failed": "not delivered: delivery failed", "expired": "not delivered: too late",
-		"refused": "not delivered: refused by the hub", ReasonLimited: "not delivered: too many calls",
-		ReasonNoResult: "not delivered: no answer from the hub"},
+	undelivered: map[string]string{"no_devices": "no devices", "off": "calls off",
+		"failed": "delivery failed", "expired": "too late",
+		"refused": "refused by the hub", ReasonLimited: "too many calls",
+		ReasonNoResult: "no answer from the hub"},
 	gone: "This reminder is gone.", stale: "This action is no longer there. Pull to refresh.",
 	isFinished: "The reminder is finished.", isPaused: "The reminder is paused: resume it first.",
 	notYours: "This reminder does not ring you: there is nothing to snooze.",
@@ -99,6 +110,11 @@ var english = texts{
 	pageFor: "For whom", pageText: "Text", pageWhen: "When",
 	factNext: "Next", factRepeat: "Repeat", factStatus: "Status", factSnoozed: "Snoozed until",
 	statusWaiting: "waiting", statusPaused: "paused", repeatNone: "none", pageQuiet: "list only",
+
+	// The recent rows and the page's last call and author.
+	notDelivered: "not delivered: %s", dayYesterday: "yesterday", snoozedMin: "for %d min",
+	declinedYou: "You declined", heardOn: "heard on %s", missedShort: "the hub was down",
+	factLast: "Last call", factAuthor: "Author",
 }
 
 var russian = texts{
@@ -122,10 +138,10 @@ var russian = texts{
 	ringing: "звонит сейчас", heard: "услышано", snoozedFor: "отложено на %d мин", unheard: "никто не ответил",
 	missed: "пропущено: хаб был недоступен", silent: "без звонка", ended: "остановлено", finished: "завершено",
 	declined: "отклонено",
-	undelivered: map[string]string{"no_devices": "не доставлено: нет устройств", "off": "не доставлено: звонки выключены",
-		"failed": "не доставлено: ошибка доставки", "expired": "не доставлено: слишком поздно",
-		"refused": "не доставлено: хаб отказал", ReasonLimited: "не доставлено: слишком много звонков",
-		ReasonNoResult: "не доставлено: хаб не ответил"},
+	undelivered: map[string]string{"no_devices": "нет устройств", "off": "звонки выключены",
+		"failed": "ошибка доставки", "expired": "слишком поздно",
+		"refused": "хаб отказал", ReasonLimited: "слишком много звонков",
+		ReasonNoResult: "хаб не ответил"},
 	gone: "Этого напоминания больше нет.", stale: "Это действие уже недоступно. Обновите вкладку.",
 	isFinished: "Напоминание уже завершено.", isPaused: "Напоминание на паузе: сначала продолжите его.",
 	notYours: "Это напоминание вам не звонит: откладывать нечего.",
@@ -149,6 +165,11 @@ var russian = texts{
 	pageFor: "Для кого", pageText: "Текст", pageWhen: "Когда",
 	factNext: "Следующий", factRepeat: "Повтор", factStatus: "Статус", factSnoozed: "Отложено до",
 	statusWaiting: "ждёт", statusPaused: "на паузе", repeatNone: "нет", pageQuiet: "только в списке",
+
+	// The recent rows and the page's last call and author.
+	notDelivered: "не доставлено: %s", dayYesterday: "вчера", snoozedMin: "на %d мин",
+	declinedYou: "Вы отклонили", heardOn: "услышано на %s", missedShort: "хаб был недоступен",
+	factLast: "Последний звонок", factAuthor: "Автор",
 }
 
 var ukrainian = texts{
@@ -173,10 +194,10 @@ var ukrainian = texts{
 	ringing: "дзвонить зараз", heard: "почуто", snoozedFor: "відкладено на %d хв", unheard: "ніхто не відповів",
 	missed: "пропущено: хаб був недоступний", silent: "без дзвінка", ended: "зупинено", finished: "завершено",
 	declined: "відхилено",
-	undelivered: map[string]string{"no_devices": "не доставлено: немає пристроїв", "off": "не доставлено: дзвінки вимкнено",
-		"failed": "не доставлено: помилка доставки", "expired": "не доставлено: надто пізно",
-		"refused": "не доставлено: хаб відмовив", ReasonLimited: "не доставлено: забагато дзвінків",
-		ReasonNoResult: "не доставлено: хаб не відповів"},
+	undelivered: map[string]string{"no_devices": "немає пристроїв", "off": "дзвінки вимкнено",
+		"failed": "помилка доставки", "expired": "надто пізно",
+		"refused": "хаб відмовив", ReasonLimited: "забагато дзвінків",
+		ReasonNoResult: "хаб не відповів"},
 	gone: "Цього нагадування більше немає.", stale: "Ця дія вже недоступна. Оновіть вкладку.",
 	isFinished: "Нагадування вже завершено.", isPaused: "Нагадування на паузі: спершу продовжте його.",
 	notYours: "Це нагадування вам не дзвонить: відкладати нічого.",
@@ -200,6 +221,11 @@ var ukrainian = texts{
 	pageFor: "Для кого", pageText: "Текст", pageWhen: "Коли",
 	factNext: "Наступне", factRepeat: "Повтор", factStatus: "Статус", factSnoozed: "Відкладено до",
 	statusWaiting: "чекає", statusPaused: "на паузі", repeatNone: "немає", pageQuiet: "лише в списку",
+
+	// The recent rows and the page's last call and author.
+	notDelivered: "не доставлено: %s", dayYesterday: "вчора", snoozedMin: "на %d хв",
+	declinedYou: "Ви відхилили", heardOn: "почуто на %s", missedShort: "хаб був недоступний",
+	factLast: "Останній дзвінок", factAuthor: "Автор",
 }
 
 var polish = texts{
@@ -224,10 +250,10 @@ var polish = texts{
 	ringing: "dzwoni teraz", heard: "odebrane", snoozedFor: "odłożone o %d min", unheard: "nikt nie odebrał",
 	missed: "pominięte: hub był niedostępny", silent: "bez połączenia", ended: "zatrzymane", finished: "zakończone",
 	declined: "odrzucone",
-	undelivered: map[string]string{"no_devices": "niedostarczone: brak urządzeń", "off": "niedostarczone: połączenia wyłączone",
-		"failed": "niedostarczone: błąd dostarczenia", "expired": "niedostarczone: za późno",
-		"refused": "niedostarczone: hub odmówił", ReasonLimited: "niedostarczone: za dużo połączeń",
-		ReasonNoResult: "niedostarczone: hub nie odpowiedział"},
+	undelivered: map[string]string{"no_devices": "brak urządzeń", "off": "połączenia wyłączone",
+		"failed": "błąd dostarczenia", "expired": "za późno",
+		"refused": "hub odmówił", ReasonLimited: "za dużo połączeń",
+		ReasonNoResult: "hub nie odpowiedział"},
 	gone: "Tego przypomnienia już nie ma.", stale: "Ta czynność nie jest już dostępna. Odśwież kartę.",
 	isFinished: "Przypomnienie jest już zakończone.", isPaused: "Przypomnienie jest wstrzymane: najpierw je wznów.",
 	notYours: "To przypomnienie do ciebie nie dzwoni: nie ma czego odkładać.",
@@ -251,6 +277,11 @@ var polish = texts{
 	pageFor: "Dla kogo", pageText: "Tekst", pageWhen: "Kiedy",
 	factNext: "Następne", factRepeat: "Powtarzanie", factStatus: "Status", factSnoozed: "Odłożone do",
 	statusWaiting: "czeka", statusPaused: "wstrzymane", repeatNone: "brak", pageQuiet: "tylko na liście",
+
+	// The recent rows and the page's last call and author.
+	notDelivered: "niedostarczone: %s", dayYesterday: "wczoraj", snoozedMin: "na %d min",
+	declinedYou: "Odrzucone przez ciebie", heardOn: "odebrane na %s", missedShort: "hub był niedostępny",
+	factLast: "Ostatnie połączenie", factAuthor: "Autor", //nolint:misspell // Polish
 }
 
 // textsFor picks the language of an Accept-Language value (one tag, e.g. "ru" or "pl-PL"); English otherwise.
@@ -296,12 +327,57 @@ func (x *texts) dayOf(t, now time.Time) string {
 // when is a one-off's date and time: "Fri, 12 Dec, 09:00", "today, 09:00".
 func (x *texts) when(t, now time.Time) string { return x.dayOf(t, now) + ", " + clock(t) }
 
-// next is the short trailing text of a time: "09:00" today, else "12 Dec".
-func (x *texts) next(t, now time.Time) string {
-	if civilDay(t).Equal(civilDay(now)) {
-		return clock(t)
+// dayMonth is the day of t without a year: "18 Dec".
+func (x *texts) dayMonth(t time.Time) string {
+	return strconv.Itoa(t.Day()) + " " + x.months[t.Month()-1]
+}
+
+// capital upper-cases the first letter of s: a phrase on a row starts a sentence.
+func capital(s string) string {
+	r, n := utf8.DecodeRuneInString(s)
+	if n == 0 {
+		return s
 	}
-	return x.shortDate(t, now)
+	return string(unicode.ToUpper(r)) + s[n:]
+}
+
+// rowWhen is the one phrase of a row's time, day first, in sentence case (t and now in the person's zone):
+//
+//	today: "19:00"; tomorrow: "Tomorrow, 19:00"; within a week: "Fri, 18 Dec, 19:00"; later: "1 Mar, 19:00",
+//	with the year when it is not now's: "1 Mar 2027, 19:00".
+//
+// A time that has gone by is told the same way backwards, for the rows of what rang: "Yesterday, 15:10", "Mon, 15:10"
+// within the week, else "14 Dec, 15:10".
+func (x *texts) rowWhen(t, now time.Time) string {
+	d, today := civilDay(t), civilDay(now)
+	var day string
+	switch {
+	case d.Equal(today):
+		return clock(t)
+	case d.Equal(today.AddDate(0, 0, 1)):
+		day = x.dayTomorrow
+	case d.Equal(today.AddDate(0, 0, -1)):
+		day = x.dayYesterday
+	case d.After(today) && !d.After(today.AddDate(0, 0, soonDays)):
+		day = x.weekdays[t.Weekday()] + ", " + x.dayMonth(t)
+	case d.Before(today) && !d.Before(today.AddDate(0, 0, -soonDays+1)):
+		day = x.weekdays[t.Weekday()]
+	default:
+		day = x.shortDate(t, now)
+	}
+	return capital(day) + ", " + clock(t)
+}
+
+// lastCall is the time of a call for the page's fact: "Today, 15:10", "Yesterday, 15:10", else "Mon, 14 Dec, 15:10".
+func (x *texts) lastCall(t, now time.Time) string {
+	d, today := civilDay(t), civilDay(now)
+	switch {
+	case d.Equal(today):
+		return capital(x.dayToday) + ", " + clock(t)
+	case d.Equal(today.AddDate(0, 0, -1)):
+		return capital(x.dayYesterday) + ", " + clock(t)
+	}
+	return capital(x.weekdays[t.Weekday()]+", "+x.shortDate(t, now)) + ", " + clock(t)
 }
 
 func civilDay(t time.Time) time.Time {
@@ -412,19 +488,6 @@ func sortedWeek(by []schedule.DayNum) []schedule.DayNum {
 		}
 	}
 	return out
-}
-
-// rowDay is the day of a row's time for the meta line: "tomorrow", "Mon, 14 Dec" within the next week, else "1 Mar
-// 2027" (with the year when it is not now's); the caller leaves it out for today.
-func (x *texts) rowDay(t, now time.Time) string {
-	d, today := civilDay(t), civilDay(now)
-	switch {
-	case d.Equal(today.AddDate(0, 0, 1)):
-		return x.dayTomorrow
-	case d.After(today) && !d.After(today.AddDate(0, 0, soonDays)):
-		return x.weekdays[t.Weekday()] + ", " + x.shortDate(t, now)
-	}
-	return x.shortDate(t, now)
 }
 
 // repeatBare is a repeating schedule in words without its time of day: "every weekday".

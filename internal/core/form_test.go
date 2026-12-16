@@ -178,7 +178,7 @@ func TestFormEdit(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Изменено", res.Toast)
 	require.NotNil(t, res.Document)
-	assert.Equal(t, "20 янв 2027", row(t, *res.Document, SectionLater, once.ID).Subtitle)
+	assert.Equal(t, "20 янв 2027, 09:00", row(t, *res.Document, SectionLater, once.ID).Detail)
 	v, err = r.s.Get(ctx, alice, once.ID)
 	require.NoError(t, err)
 	assert.Equal(t, local(t, "2027-01-20 09:00").UnixMilli(), v.Schedule.Once)

@@ -607,7 +607,7 @@ func TestTheFormOverHTTP(t *testing.T) {
 	doc, err := contract.ParseTabDocument(body)
 	require.NoError(t, err)
 	require.Len(t, doc.Actions, 1)
-	assert.Equal(t, contract.TabAction{ID: core.ActionAdd, Title: "Add", Form: core.FormNewReminder}, doc.Actions[0])
+	assert.Equal(t, contract.TabAction{ID: core.ActionAdd, Title: "Add", Form: core.FormNewReminder, Icon: "plus"}, doc.Actions[0])
 	require.NoError(t, contract.CheckTabForms(doc, map[string]contract.Form{core.FormNewReminder: {}, core.FormEditReminder: {}, core.FormEditRepeating: {}}))
 
 	code, body = r.do(t, aliceForm, http.MethodGet, path+"?section=&row=&action=add", nil, "Accept-Language", "en")

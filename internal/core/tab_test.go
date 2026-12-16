@@ -101,31 +101,31 @@ func TestTheTab(t *testing.T) {
 	assert.Equal(t, TabRefresh, doc.RefreshAfter)
 	assert.Equal(t, &contract.TabEmpty{Title: "Напоминаний нет", Text: "Попросите ассистента: «напомни мне…»"}, doc.Empty)
 	assert.Equal(t, []string{"Сегодня", "Скоро", "Позже", "Повторяются", "На паузе", "Недавно"}, sectionTitles(doc))
-	assert.Equal(t, []contract.TabAction{{ID: ActionAdd, Title: "Добавить", Form: FormNewReminder}}, doc.Actions,
+	assert.Equal(t, []contract.TabAction{{ID: ActionAdd, Title: "Добавить", Form: FormNewReminder, Icon: "plus"}}, doc.Actions,
 		"the document's Add opens the form")
 
 	got := row(t, doc, SectionToday, dentist.ID)
-	you := contract.TabPerson{ID: alice.Sub, Name: "Вы", Me: true}
+	you := contract.TabPerson{ID: alice.Sub, Name: "Вы", Initial: "A", Me: true}
 	assert.Equal(t, contract.TabRow{ID: dentist.ID, Title: "Dentist", Emoji: "🦷", Detail: "18:00",
-		People: []contract.TabPerson{you}, Page: true, // no day for today, no badge for a plain call
+		Page: true, // no day for today, no badge for a plain call, no people when it is for the viewer alone
 		Actions: []contract.TabAction{{ID: ActionDone, Title: "Готово"}, {ID: ActionPause, Title: "Пауза"},
 			{ID: ActionEdit, Title: "Изменить", Form: FormEditReminder},
 			{ID: ActionDelete, Title: "Удалить", Style: contract.ActionDestructive, Confirm: "Удалить напоминание?"}}}, got)
 
 	got = row(t, doc, SectionSoon, gift.ID)
-	assert.Equal(t, "сб, 12 дек", got.Subtitle)
-	assert.Equal(t, "09:00", got.Detail)
+	assert.Empty(t, got.Subtitle)
+	assert.Equal(t, "Сб, 12 дек, 09:00", got.Detail)
 	assert.Equal(t, &contract.TabBadge{Text: "тихо", Tone: contract.ToneNeutral}, got.Badge)
 	got = row(t, doc, SectionSoon, kids.ID)
-	assert.Equal(t, "завтра", got.Subtitle)
-	assert.Equal(t, "16:00", got.Detail)
+	assert.Empty(t, got.Subtitle)
+	assert.Equal(t, "Завтра, 16:00", got.Detail)
 	assert.Equal(t, []contract.TabPerson{you, {ID: bob.Sub, Name: "Даша"}}, got.People, "the viewer first, in their word")
 	got = row(t, doc, SectionSoon, forBob.ID)
-	assert.Equal(t, "пт, 11 дек", got.Subtitle)
+	assert.Equal(t, "Пт, 11 дек, 12:00", got.Detail)
 	assert.Equal(t, []contract.TabPerson{{ID: bob.Sub, Name: "Даша"}}, got.People, "made only for Bob")
 	got = row(t, doc, SectionLater, passport.ID)
-	assert.Equal(t, "20 янв 2027", got.Subtitle)
-	assert.Equal(t, "09:00", got.Detail)
+	assert.Empty(t, got.Subtitle)
+	assert.Equal(t, "20 янв 2027, 09:00", got.Detail)
 	got = row(t, doc, SectionRepeating, stretch.ID)
 	assert.Equal(t, "по будням", got.Subtitle)
 	assert.Equal(t, "07:30", got.Detail, "the time is not said twice")
@@ -147,22 +147,22 @@ func TestTheTab(t *testing.T) {
 	}
 	assert.Equal(t, []string{gone.ID, tea.ID}, recent)
 	got = row(t, doc, SectionRecent, tea.ID)
-	assert.Equal(t, "услышано · iPhone", got.Subtitle)
+	assert.Empty(t, got.Subtitle, "heard is the calm default; the device is on the page")
 	assert.Equal(t, "09:50", got.Detail)
 	assert.Nil(t, got.Badge)
 	assert.Equal(t, []string{ActionSnooze, ActionDelete}, actions(got), "it rang 10 minutes ago: it may be snoozed")
 	got = row(t, doc, SectionRecent, gone.ID)
-	assert.Equal(t, "не доставлено: нет устройств", got.Subtitle)
+	assert.Equal(t, "нет устройств", got.Subtitle)
 	assert.Equal(t, &contract.TabBadge{Text: "не дозвонились", Tone: contract.ToneDanger}, got.Badge)
 
 	// Bob sees what is his: the shared one and the one made for him, with Alice named, and nothing else.
 	doc = r.tab(t, bob, "en")
 	assert.Equal(t, []string{"Soon"}, sectionTitles(doc))
 	require.Len(t, doc.Sections[0].Rows, 2)
-	assert.Equal(t, "Tomorrow", row(t, doc, SectionSoon, kids.ID).Subtitle)
-	assert.Equal(t, []contract.TabPerson{{ID: bob.Sub, Name: "You", Me: true}, {ID: alice.Sub, Name: "Alice"}},
+	assert.Equal(t, "Tomorrow, 16:00", row(t, doc, SectionSoon, kids.ID).Detail)
+	assert.Equal(t, []contract.TabPerson{{ID: bob.Sub, Name: "You", Initial: "Д", Me: true}, {ID: alice.Sub, Name: "Alice"}},
 		row(t, doc, SectionSoon, kids.ID).People)
-	assert.Equal(t, "Fri, 11 Dec", row(t, doc, SectionSoon, forBob.ID).Subtitle)
+	assert.Equal(t, "Fri, 11 Dec, 12:00", row(t, doc, SectionSoon, forBob.ID).Detail)
 	assert.Equal(t, []string{ActionDone, ActionPause, ActionEdit, ActionDelete}, actions(row(t, doc, SectionSoon, forBob.ID)),
 		"a recipient may do what the owner may")
 
@@ -186,10 +186,10 @@ func TestTheTabIsInTheViewersZone(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, r.s.SetZone(ctx, bob, "America/New_York"))
 	got := row(t, r.tab(t, alice, "en"), SectionSoon, v.ID)
-	assert.Equal(t, "Tomorrow", got.Subtitle)
-	assert.Equal(t, "03:00", got.Detail)
+	assert.Empty(t, got.Subtitle)
+	assert.Equal(t, "Tomorrow, 03:00", got.Detail)
 	got = row(t, r.tab(t, bob, "en"), SectionToday, v.ID)
-	assert.Empty(t, got.Subtitle, "today needs no day")
+	assert.Empty(t, got.Subtitle)
 	assert.Equal(t, "21:00", got.Detail)
 }
 
@@ -286,7 +286,7 @@ func TestTabActions(t *testing.T) {
 	got := row(t, doc, SectionRecent, once.ID)
 	assert.Equal(t, []string{ActionSnooze, ActionDelete}, actions(got))
 	assert.Nil(t, got.Badge, "no call badge: the subtitle says it rings")
-	assert.Equal(t, "звонит сейчас", got.Subtitle)
+	assert.Empty(t, got.Subtitle, "its own ringing call is the news itself")
 	res, err = act(alice, SectionRecent, once.ID, ActionSnooze)
 	require.NoError(t, err)
 	assert.Equal(t, "Отложено на 10 минут", res.Toast)
@@ -295,7 +295,7 @@ func TestTabActions(t *testing.T) {
 	assert.Equal(t, "snoozed", r.run(t, calls[alice.Sub]).State)
 	assert.Equal(t, "ringing", r.run(t, calls[bob.Sub]).State)
 	got = row(t, *res.Document, SectionRecent, once.ID)
-	assert.Equal(t, "отложено на 10 мин", got.Subtitle)
+	assert.Equal(t, "на 10 мин", got.Subtitle)
 
 	// The owner who is not a recipient has nothing to snooze, even while it rings the others.
 	forBob, err := r.s.Create(ctx, alice, Input{Title: ptr("For Dasha"), Schedule: onceAt(t, "2026-12-09 09:45"),
@@ -312,7 +312,7 @@ func TestTabActions(t *testing.T) {
 	res, err = act(alice, SectionSoon, tomorrow.ID, ActionDone)
 	require.NoError(t, err)
 	assert.Equal(t, "Готово", res.Toast)
-	assert.Equal(t, "завершено", row(t, *res.Document, SectionRecent, tomorrow.ID).Subtitle)
+	assert.Empty(t, row(t, *res.Document, SectionRecent, tomorrow.ID).Subtitle)
 	res, err = act(bob, SectionRecent, forBob.ID, ActionDelete)
 	require.NoError(t, err)
 	assert.Equal(t, "Удалено", res.Toast)
@@ -359,5 +359,5 @@ func TestTheTabFitsTheHubsBound(t *testing.T) {
 	assert.Less(t, shown, 300)
 	assert.Positive(t, shown)
 	assert.Equal(t, fmt.Sprintf("%d more: your assistant shows the full list.", 300-shown), doc.Sections[0].Footer)
-	assert.Equal(t, local(t, "2026-12-20 10:00").Format("15:04"), doc.Sections[0].Rows[0].Detail, "the first rows stay")
+	assert.Equal(t, "20 Dec, 10:00", doc.Sections[0].Rows[0].Detail, "the first rows stay")
 }

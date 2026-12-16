@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/devXpro/family-hub/pkg/contract"
 
@@ -155,7 +156,7 @@ func (st *tabState) document(items []View) contract.TabDocument {
 	}
 	doc := contract.TabDocument{Version: contract.TabDocumentVersion, Title: x.title, Sections: []contract.TabSection{},
 		Empty: &contract.TabEmpty{Title: x.emptyTitle, Text: x.emptyText}, RefreshAfter: TabRefresh,
-		Actions: []contract.TabAction{{ID: ActionAdd, Title: x.addAction, Form: FormNewReminder}}}
+		Actions: []contract.TabAction{{ID: ActionAdd, Title: x.addAction, Form: FormNewReminder, Icon: "plus"}}}
 	for _, sec := range []struct{ id, title string }{{SectionToday, x.today}, {SectionSoon, x.soon},
 		{SectionLater, x.later}, {SectionRepeating, x.repeating}, {SectionPaused, x.paused}, {SectionRecent, x.recent}} {
 		rs := rows[sec.id]
@@ -238,12 +239,12 @@ func head(v View, untitled string) contract.TabRow {
 	return r
 }
 
-// upcoming is the row of a scheduled or paused reminder: its time (detail) and day (subtitle, when it is not today;
-// a repeat's words instead), for whom, and what the person may do with it.
+// upcoming is the row of a scheduled or paused reminder: its day and time in one phrase (detail; a repeat's time of
+// day, with its words as the subtitle), for whom, and what the person may do with it.
 func (st *tabState) upcoming(v View, d int64) contract.TabRow {
 	x := st.x
 	r := head(v, x.untitled)
-	r.People, r.Page = st.persons(v), true
+	r.People, r.Page = st.rowPersons(v), true
 	if p, err := schedule.Parse(v.Schedule); err == nil && v.Schedule.RRule != "" {
 		r.Subtitle = x.repeatBare(p)
 		r.Detail = p.S.Time
@@ -251,11 +252,7 @@ func (st *tabState) upcoming(v View, d int64) contract.TabRow {
 			r.Detail = clock(time.UnixMilli(d).In(st.loc))
 		}
 	} else if at := oneOffTime(v, d); at > 0 {
-		t := time.UnixMilli(at).In(st.loc)
-		r.Detail = clock(t)
-		if !civilDay(t).Equal(civilDay(st.now)) {
-			r.Subtitle = x.rowDay(t, st.now)
-		}
+		r.Detail = x.rowWhen(time.UnixMilli(at).In(st.loc), st.now)
 	}
 	r.Subtitle = clipChars(r.Subtitle, contract.TabMaxSubtitle)
 	if v.Status == store.StatusPaused {
@@ -290,7 +287,18 @@ func oneOffTime(v View, d int64) int64 {
 	return v.Schedule.Once
 }
 
-// persons is whom the reminder is for, the viewer first under their own word; at most contract.TabMaxPeople.
+// rowPersons is the people of a row: none when the reminder is for the viewer alone (a row of one's own says nothing
+// of it), else everyone it is for (persons).
+func (st *tabState) rowPersons(v View) []contract.TabPerson {
+	out := st.persons(v)
+	if len(out) == 1 && out[0].Me {
+		return nil
+	}
+	return out
+}
+
+// persons is whom the reminder is for, the viewer first under their own word but with their own initial; at most
+// contract.TabMaxPeople.
 func (st *tabState) persons(v View) []contract.TabPerson {
 	var out []contract.TabPerson
 	add := func(id string) {
@@ -300,7 +308,7 @@ func (st *tabState) persons(v View) []contract.TabPerson {
 		}
 		p := contract.TabPerson{ID: id, Name: clipChars(st.name(id), contract.TabMaxPersonName)}
 		if id == st.c.Sub {
-			p.Name, p.Me = st.x.you, true
+			p.Initial, p.Name, p.Me = initialOf(st.name(id)), st.x.you, true
 		}
 		out = append(out, p)
 	}
@@ -313,7 +321,42 @@ func (st *tabState) persons(v View) []contract.TabPerson {
 	return out
 }
 
-// recent is the row of a reminder that rang, or finished, within RecentFor, and when that was.
+// initialOf is the first character (grapheme) of a name, upper-cased: the letter of a person's circle. A name that
+// begins with something the hub would not take as one character gives its first rune.
+func initialOf(name string) string {
+	rs := []rune(strings.TrimSpace(name))
+	if len(rs) == 0 {
+		return ""
+	}
+	isFlag := func(r rune) bool { return r >= 0x1F1E6 && r <= 0x1F1FF }
+	end := 1
+	if isFlag(rs[0]) && len(rs) > 1 && isFlag(rs[1]) {
+		end = 2
+	}
+join:
+	for end < len(rs) {
+		r := rs[end]
+		switch {
+		case r == 0x200D && end+1 < len(rs): // a joiner and what it joins
+			end += 2
+		case unicode.In(r, unicode.Mn, unicode.Me, unicode.Mc) || r == 0xFE0F || r >= 0x1F3FB && r <= 0x1F3FF:
+			end++
+		default:
+			break join
+		}
+	}
+	g := strings.ToUpper(string(rs[:end]))
+	if len(g) > maxInitialBytes || strings.ContainsFunc(g, unicode.IsSpace) {
+		g = strings.ToUpper(string(rs[0]))
+	}
+	return g
+}
+
+// maxInitialBytes is the most bytes the hub takes in a person's initial.
+const maxInitialBytes = 16
+
+// recent is the row of a reminder that rang, or finished, within RecentFor, and when that was. Its detail is when;
+// its subtitle says only what is worth saying (runNote), and never the device: that is on the page.
 func (st *tabState) recent(v View) (contract.TabRow, int64, bool) {
 	x := st.x
 	since := st.now.Add(-RecentFor).UnixMilli()
@@ -329,15 +372,11 @@ func (st *tabState) recent(v View) (contract.TabRow, int64, bool) {
 		return contract.TabRow{}, 0, false
 	}
 	r := head(v, x.untitled)
-	r.People, r.Page = st.persons(v), true
+	r.People, r.Page = st.rowPersons(v), true
 	at := v.Updated
-	outcome := x.finished
 	if ok {
 		at = run.At
-		outcome = st.outcome(run)
-		if run.Owner != st.c.Sub {
-			outcome += " · " + st.name(run.Owner)
-		}
+		r.Subtitle = clipChars(st.runLine(run, st.runNote(run)), contract.TabMaxSubtitle)
 		switch run.State {
 		case store.RunUnheard:
 			r.Badge = &contract.TabBadge{Text: x.badgeUnheard, Tone: contract.ToneDanger}
@@ -345,8 +384,7 @@ func (st *tabState) recent(v View) (contract.TabRow, int64, bool) {
 			r.Badge = &contract.TabBadge{Text: x.badgeSnoozed, Tone: contract.ToneWarning}
 		}
 	}
-	r.Subtitle = clipChars(outcome, contract.TabMaxSubtitle)
-	r.Detail = x.next(time.UnixMilli(at).In(st.loc), st.now)
+	r.Detail = x.rowWhen(time.UnixMilli(at).In(st.loc), st.now)
 	if st.canSnooze(v) {
 		r.Actions = append(r.Actions, contract.TabAction{ID: ActionSnooze, Title: x.snooze})
 	}
@@ -354,7 +392,46 @@ func (st *tabState) recent(v View) (contract.TabRow, int64, bool) {
 	return r, at, true
 }
 
-// outcome is what became of a run, in words.
+// runLine puts the name of the person whose run it is before what became of it ("Dana: heard"); the viewer's own run
+// is the note alone.
+func (st *tabState) runLine(run store.Run, note string) string {
+	if run.Owner == st.c.Sub {
+		return note
+	}
+	if note == "" {
+		return st.name(run.Owner)
+	}
+	return st.name(run.Owner) + ": " + note
+}
+
+// runNote is what is worth saying of a run on a row of "recent": nothing for a call of the viewer's own that was heard,
+// is ringing, or was not rung (the calm default), else the short word of what became of it.
+func (st *tabState) runNote(run store.Run) string {
+	x := st.x
+	switch run.State {
+	case store.RunHeard:
+		if run.Owner != st.c.Sub {
+			return x.heard // the viewer's own heard call is the calm default
+		}
+	case store.RunSnoozed:
+		return fmt.Sprintf(x.snoozedMin, run.Minutes)
+	case store.RunDeclined:
+		if run.Owner == st.c.Sub {
+			return x.declinedYou
+		}
+		return x.declined
+	case store.RunUnheard:
+		reason, _, _ := strings.Cut(run.Reason, ":")
+		return x.undelivered[reason] // nobody answered: the badge says it
+	case store.RunMissed:
+		return x.missedShort
+	case store.RunEnded:
+		return x.ended
+	}
+	return ""
+}
+
+// outcome is what became of a run, in words, with the device that answered it.
 func (st *tabState) outcome(run store.Run) string {
 	x := st.x
 	switch run.State {
@@ -362,7 +439,7 @@ func (st *tabState) outcome(run store.Run) string {
 		return x.ringing
 	case store.RunHeard:
 		if d := deviceKind(run.ByDevice); d != "" {
-			return x.heard + " · " + d
+			return fmt.Sprintf(x.heardOn, d)
 		}
 		return x.heard
 	case store.RunSnoozed:
@@ -370,7 +447,7 @@ func (st *tabState) outcome(run store.Run) string {
 	case store.RunUnheard:
 		reason, _, _ := strings.Cut(run.Reason, ":")
 		if w, ok := x.undelivered[reason]; ok {
-			return w
+			return fmt.Sprintf(x.notDelivered, w)
 		}
 		return x.unheard
 	case store.RunMissed:

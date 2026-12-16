@@ -256,12 +256,20 @@ Empty sections are left out; with none, the empty state tells the person to ask 
 tab keeps within the hub's bounds: past 500 rows, or past 252 KiB of JSON (the hub's 256 KiB less room for a toast),
 rows are left out from the bottom up (Recent's last first), and a section that lost rows says so in its footer
 ("12 more: your assistant shows the full list"). A row (`id` = the reminder's id, `page: true`) has the emoji and the title and, for the list's meta line,
-`detail` = the time (HH:MM, also for other days; a snoozed reminder's snooze time) and `subtitle` = the day, only when
-it is not today ("tomorrow", a short weekday and date within a week, else the full date), or, for a repeat, its words
-without the time ("on weekdays"); no time is said twice. `people` are the reminder's recipients (`contract.TabPerson`: `id` = the
-person's hub id, the same as in the forms' options; the viewer first as `me` under the word "You" in their language; at most 8). Badges only for exceptions: "snoozed" (warning) for their own snooze, "quiet" (neutral) for a
-reminder that only lists, and in Recent "not reached" (danger); a plain call has none. In Recent the
-subtitle says what became of the call ("heard · iPhone", "not delivered: no devices", ...).
+`detail` = the day and time in one phrase, day first, in sentence case, in the viewer's zone and language (a snoozed
+reminder's snooze time): "19:00" today, "Tomorrow, 19:00", "Fri, 18 Dec, 19:00" within a week, "1 Mar, 19:00" later, "1 Mar
+2027, 19:00" in another year; the `subtitle` is empty. A repeat keeps `detail` = its time ("09:00") and `subtitle` = its
+words without the time ("on weekdays"); no time is said twice. In Recent `detail` is when the call was, the same way
+backwards ("15:10", "Yesterday, 15:10", "Mon, 15:10" within a week, else "14 Dec, 15:10"), and the `subtitle` says only
+what is worth saying: nothing for a call of the viewer's own that was heard or is ringing, "You declined", "for 10 min",
+the short reason of a call that was not delivered ("no devices", "calls off", ...) or missed ("the hub was down"), and for
+someone else's call their name first ("Dana: heard", "Dana: declined"; just the name when there is nothing to add).
+The device never appears in the list: it is on the row's page. `people` are the reminder's recipients
+(`contract.TabPerson`: `id` = the person's hub id, the same as in the forms' options; the viewer first as `me` under the
+word "You" in their language, with the first letter of their own name as `initial`; at most 8), and are left out when
+the reminder is for the viewer alone. Badges only for exceptions: "snoozed" (warning) for their own snooze, "quiet"
+(neutral) for a reminder that only lists, and in Recent "snoozed" (warning) and "not reached" (danger); a plain call has
+none. The tab's "Add" action carries the `plus` icon.
 
 Actions, as the person may (owner or recipient alike): "Done" and "Pause" on a scheduled reminder,
 "Resume" on a paused one, "Snooze 10 min" only while a call of theirs rings or rang within 15 minutes, and
@@ -283,7 +291,11 @@ reminder anyway.
   `badge` "call" (accent) or "list only" (neutral, for `alert: none`).
 - Blocks: `people` "For whom" (the recipients as above), `text` "Text" (only when the reminder has a text apart from
   its title; line breaks kept, at most 4000 characters), `facts` "When": "Next" (while scheduled), "Repeat"
-  (the words, or "none"), "Status" ("waiting", "paused", "finished") and "Snoozed until" while the person's snooze is on.
+  (the words, or "none"), "Status" ("waiting", "paused", "finished"), "Snoozed until" while the person's snooze is on,
+  "Last call" (when, and what became of it, the device included: "Mon, 14 Dec, 15:10 · heard on Apple Watch"; the
+  viewer's own latest call, else anyone's with their name first) and "Author" (who made the reminder, when it is not
+  the viewer).
+- `people` lists every recipient, the viewer included, also when the row left them out.
 - `actions`: the row's own, with the same ids and rules, Edit apart (done, pause or resume, snooze while it may be
   snoozed, delete with its confirm; at most 4), posted through `POST /hub/v1/tab/action` like the row's.
 - `edit`: the action `edit`, opening `edit_reminder` for a one-off or `edit_repeating_reminder` for a repeat; none for

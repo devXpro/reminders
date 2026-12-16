@@ -67,7 +67,7 @@ func TestThePageOfAOneOff(t *testing.T) {
 	assert.Equal(t, &contract.TabBadge{Text: "звонок", Tone: contract.ToneAccent}, p.Badge)
 	people := block(t, p, contract.BlockPeople)
 	assert.Equal(t, "Для кого", people.Title)
-	assert.Equal(t, []contract.TabPerson{{ID: alice.Sub, Name: "Вы", Me: true}, {ID: bob.Sub, Name: "Даша"}}, people.People)
+	assert.Equal(t, []contract.TabPerson{{ID: alice.Sub, Name: "Вы", Initial: "A", Me: true}, {ID: bob.Sub, Name: "Даша"}}, people.People)
 	text := block(t, p, contract.BlockText)
 	assert.Equal(t, "Текст", text.Title)
 	assert.Equal(t, "Did she do the maths?\nAnd pack the bag.", text.Text, "line breaks kept")
@@ -84,7 +84,7 @@ func TestThePageOfAOneOff(t *testing.T) {
 
 	// The same page for a recipient; the order of people starts with the viewer.
 	pb := r.page(t, bob, "en", SectionToday, v.ID)
-	assert.Equal(t, []contract.TabPerson{{ID: bob.Sub, Name: "You", Me: true}, {ID: alice.Sub, Name: "Alice"}},
+	assert.Equal(t, []contract.TabPerson{{ID: bob.Sub, Name: "You", Initial: "Д", Me: true}, {ID: alice.Sub, Name: "Alice"}},
 		block(t, pb, contract.BlockPeople).People)
 }
 
@@ -176,6 +176,6 @@ func TestPeopleOfARowAreBounded(t *testing.T) {
 	v := View{Recipients: []string{"p0", "p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "bad id", alice.Sub}}
 	got := st.persons(v)
 	require.Len(t, got, contract.TabMaxPeople)
-	assert.Equal(t, contract.TabPerson{ID: alice.Sub, Name: "You", Me: true}, got[0], "the viewer first")
+	assert.Equal(t, contract.TabPerson{ID: alice.Sub, Name: "You", Initial: "P", Me: true}, got[0], "the viewer first, with their own initial")
 	assert.Equal(t, contract.TabMaxPersonName, len([]rune(got[1].Name)))
 }

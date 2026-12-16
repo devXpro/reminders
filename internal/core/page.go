@@ -55,8 +55,8 @@ func (s *Service) Page(ctx context.Context, c Caller, acceptLanguage, section, r
 	} else {
 		p.Badge = &contract.TabBadge{Text: x.badgeCall, Tone: contract.ToneAccent}
 	}
-	if len(tr.People) > 0 {
-		p.Blocks = append(p.Blocks, contract.TabBlock{Type: contract.BlockPeople, Title: x.pageFor, People: tr.People})
+	if people := st.persons(v); len(people) > 0 { // every recipient, the viewer too: the row leaves them out when alone
+		p.Blocks = append(p.Blocks, contract.TabBlock{Type: contract.BlockPeople, Title: x.pageFor, People: people})
 	}
 	if text := cleanText(v.Text); text != "" && v.Text != v.Title { // the model shows the title where there is no text
 		p.Blocks = append(p.Blocks, contract.TabBlock{Type: contract.BlockText, Title: x.pageText,
@@ -118,5 +118,22 @@ func (st *tabState) pageFacts(v View) []contract.TabFact {
 		facts = append(facts, contract.TabFact{Label: x.factSnoozed,
 			Value: x.when(time.UnixMilli(v.SnoozedUntil).In(st.loc), st.now)})
 	}
+	if run, ok := st.lastRun(v); ok {
+		line := x.lastCall(time.UnixMilli(run.At).In(st.loc), st.now) + " · " + st.runLine(run, st.outcome(run))
+		facts = append(facts, contract.TabFact{Label: x.factLast, Value: clipChars(line, contract.TabMaxFactValue)})
+	}
+	if v.Owner != st.c.Sub {
+		facts = append(facts, contract.TabFact{Label: x.factAuthor,
+			Value: clipChars(st.name(v.Owner), contract.TabMaxFactValue)})
+	}
 	return facts
+}
+
+// lastRun is the latest call of the reminder: the viewer's own, else anyone's.
+func (st *tabState) lastRun(v View) (store.Run, bool) {
+	if run, ok := st.own[v.ID]; ok {
+		return run, true
+	}
+	run, ok := st.last[v.ID]
+	return run, ok
 }
