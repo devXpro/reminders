@@ -7,7 +7,7 @@ name: Reminders
 description: >-
   Reminders that ring your phone and watch as a call, once or repeating, for you or shared with others of the
   family (each of them is rung); answer to hear it, decline to snooze. Also links to a phone.
-version: "2.3.0"
+version: "2.4.0"
 http:
   port: 8080
   health: /healthz

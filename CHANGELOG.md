@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-The tab's content for the hub's visual polish.
+## 2.4.0 - unreleased
+
+The tab's content for the hub's visual polish. Needs Family Hub v1.15.0.
 
 - A row's `detail` is one day-first phrase ("Tomorrow, 19:00", "Fri, 18 Dec, 19:00", "1 Mar 2027, 19:00"), with no
   `subtitle`; a repeat keeps its time and its words. Recent rows say when the call was ("Yesterday, 15:10") and, only
