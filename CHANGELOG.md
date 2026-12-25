@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 2.5.0
+## 2.5.0 - 2026-12-25
 
 The bytes each family keeps, for the hub's resources page. Needs Family Hub v1.20.0.
 
