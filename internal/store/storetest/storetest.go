@@ -27,6 +27,50 @@ func Run(t *testing.T, open func(t *testing.T) store.Store) {
 	t.Run("outbox", func(t *testing.T) { outbox(t, open(t)) })
 	t.Run("fair order", func(t *testing.T) { fairOrder(t, open(t)) })
 	t.Run("graves", func(t *testing.T) { graves(t, open(t)) })
+	t.Run("usage", func(t *testing.T) { usage(t, open(t)) })
+}
+
+// usage: the bytes of each account's records, and of the records that are no account's (leases, graves).
+func usage(t *testing.T, s store.Store) {
+	ctx := context.Background()
+	u, err := s.Usage(ctx)
+	require.NoError(t, err)
+	assert.Empty(t, u.Accounts)
+	assert.Zero(t, u.Shared)
+
+	require.NoError(t, s.CreateAccount(ctx, store.Account{ID: "acc_a", Wrapped: make([]byte, 40)}))
+	require.NoError(t, s.CreateAccount(ctx, store.Account{ID: "acc_b", Wrapped: make([]byte, 40)}))
+	before, err := s.Usage(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, before.Accounts["acc_a"], before.Accounts["acc_b"], "two alike accounts weigh alike")
+	assert.Positive(t, before.Accounts["acc_a"])
+
+	big := rem("rem_a", "acc_a", "per_a")
+	big.Title = make([]byte, 1000)
+	require.NoError(t, s.InsertReminder(ctx, big))
+	require.NoError(t, s.InsertRun(ctx, store.Run{ID: "hub:rem_a:1", Acc: "acc_a", Owner: "per_a", Reminder: "rem_a", State: store.RunHeard}))
+	require.NoError(t, s.AddItem(ctx, store.Item{ID: "ring:rem_a:1", Acc: "acc_a", Person: "per_a", Run: "hub:rem_a:1", Body: make([]byte, 500)}))
+	require.NoError(t, s.SeePerson(ctx, "acc_a", "per_a", []byte("sealed"), 1))
+	u, err = s.Usage(ctx)
+	require.NoError(t, err)
+	assert.Greater(t, u.Accounts["acc_a"]-before.Accounts["acc_a"], int64(1500), "the reminder, its run and ring, the person")
+	assert.Equal(t, before.Accounts["acc_b"], u.Accounts["acc_b"], "another account's records do not count")
+	assert.Zero(t, u.Shared)
+
+	ok, err := s.Lease(ctx, "worker", "h1", 1, 2)
+	require.NoError(t, err)
+	require.True(t, ok)
+	require.NoError(t, s.Bury(ctx, "acc_c", "", 1, 2_000_000_000_000))
+	u, err = s.Usage(ctx)
+	require.NoError(t, err)
+	assert.Positive(t, u.Shared, "the lease and the grave are no account's")
+	assert.NotContains(t, u.Accounts, "acc_c", "a grave is not an account")
+
+	require.NoError(t, s.DeleteAccount(ctx, "acc_a"))
+	u, err = s.Usage(ctx)
+	require.NoError(t, err)
+	assert.NotContains(t, u.Accounts, "acc_a")
+	assert.Equal(t, before.Accounts["acc_b"], u.Accounts["acc_b"])
 }
 
 func rem(id, acc, owner string) store.Reminder {

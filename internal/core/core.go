@@ -96,6 +96,7 @@ type Service struct {
 	// seen is when each person (account|person) was last recorded by See, and under which name.
 	seenMu sync.Mutex
 	seen   map[string]seenAt
+	usage  usageCache // the last answer of Usage
 }
 
 type seenAt struct {

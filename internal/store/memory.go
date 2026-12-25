@@ -2,9 +2,12 @@ package store
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"sort"
 	"sync"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 // Memory is a Store in memory, for tests. It copies every record in and out, as a database would.
@@ -569,4 +572,49 @@ func (m *Memory) Lease(_ context.Context, name, holder string, now, until int64)
 	}
 	m.leases[name] = lease{holder: holder, until: until}
 	return true, nil
+}
+
+// Usage implements Store: the BSON size each record would have in the database.
+func (m *Memory) Usage(context.Context) (Usage, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	u := Usage{Accounts: map[string]int64{}}
+	add := func(acc string, doc any) error {
+		b, err := bson.Marshal(doc)
+		if err != nil {
+			return err
+		}
+		if acc == "" {
+			u.Shared += int64(len(b))
+		} else {
+			u.Accounts[acc] += int64(len(b))
+		}
+		return nil
+	}
+	var errs []error
+	for _, a := range m.accounts {
+		errs = append(errs, add(a.ID, a))
+	}
+	for _, p := range m.persons {
+		errs = append(errs, add(p.Acc, p))
+	}
+	for _, r := range m.reminders {
+		errs = append(errs, add(r.Acc, r))
+	}
+	for _, r := range m.runs {
+		errs = append(errs, add(r.Acc, r))
+	}
+	for _, it := range m.items {
+		errs = append(errs, add(it.Acc, it))
+	}
+	for name, l := range m.leases {
+		errs = append(errs, add("", bson.M{"_id": name, "holder": l.holder, "until": l.until}))
+	}
+	for k, g := range m.graves {
+		errs = append(errs, add("", bson.M{"_id": k, "acc": g.Acc, "sub": g.Sub, "at": g.At, "until": g.Until}))
+	}
+	if err := errors.Join(errs...); err != nil {
+		return Usage{}, err
+	}
+	return u, nil
 }

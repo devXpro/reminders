@@ -94,10 +94,12 @@ func TestConformance(t *testing.T) {
 	m := manifest(t)
 	assert.Empty(t, m.HTTP.API, "no app API any more")
 	assert.Equal(t, []string{contract.NotifyAlert, contract.NotifyCall}, m.Notify)
+	assert.True(t, m.Usage, "the module reports its usage")
 	require.NotNil(t, m.Tab)
 	rep := conformance.Run(context.Background(), conformance.Config{BaseURL: r.ts.URL, Manifest: m, Signer: r.signer, Issuer: issuer})
 	assert.True(t, rep.OK(), rep.String())
-	for _, check := range []string{"outbox: get", "outbox: ack", "notify: result", "tab: get", "refuse: outbox with a person", "form: get new_reminder", "form: get edit_reminder", "form: get edit_repeating_reminder", "refuse: unsigned form"} {
+	for _, check := range []string{"outbox: get", "outbox: ack", "notify: result", "tab: get", "refuse: outbox with a person", "form: get new_reminder", "form: get edit_reminder", "form: get edit_repeating_reminder", "refuse: unsigned form", "usage: report", "refuse: unsigned usage",
+		"refuse: wrong scope on usage", "refuse: usage with a person"} {
 		assert.Contains(t, rep.String(), check, "the suite checked the new doors")
 	}
 }
@@ -132,6 +134,7 @@ type who struct {
 
 var (
 	outboxHub = who{"", "", contract.ClientHub, contract.ScopeOutbox, ""}
+	usageHub  = who{"", "", contract.ClientHub, contract.ScopeUsage, ""}
 	aliceTab  = who{"acc_fam", "per_alice", contract.ClientHub, contract.ScopeTab, ""}
 	bobTab    = who{"acc_fam", "per_bob", contract.ClientHub, contract.ScopeTab, ""}
 	aliceForm = who{"acc_fam", "per_alice", contract.ClientHub, contract.ScopeForm, ""}
@@ -197,11 +200,30 @@ func TestTheDoorsAreChecked(t *testing.T) {
 		"outbox with person":  {who{"acc_fam", "per_alice", contract.ClientHub, contract.ScopeOutbox, ""}, http.MethodGet, contract.PathOutbox},
 		"ack as tab":          {aliceTab, http.MethodPost, contract.PathOutboxAck},
 		"no identity":         {who{}, http.MethodGet, contract.PathOutbox},
+		"usage as outbox":     {outboxHub, http.MethodGet, contract.PathUsage},
+		"usage with person":   {who{"acc_fam", "per_alice", contract.ClientHub, contract.ScopeUsage, ""}, http.MethodGet, contract.PathUsage},
+		"usage unsigned":      {who{}, http.MethodGet, contract.PathUsage},
+		"outbox as usage":     {usageHub, http.MethodGet, contract.PathOutbox},
 	} {
 		code, body := r.do(t, c.w, c.method, c.path, map[string]any{})
 		assert.Equal(t, http.StatusUnauthorized, code, name)
 		assert.Empty(t, body, name)
 	}
+}
+
+// The hub reads the bytes kept for each account: the family's reminder counts, nobody's content is in the answer.
+func TestUsageOverHTTP(t *testing.T) {
+	r := start(t)
+	alice := connect(t, r, "per_alice")
+	_ = callText(t, alice, "reminder_add", map[string]any{"title": "Secret oven", "when": map[string]any{"in_minutes": 5}})
+	code, body := r.do(t, usageHub, http.MethodGet, contract.PathUsage, nil)
+	require.Equal(t, http.StatusOK, code, string(body))
+	assert.NotContains(t, string(body), "oven")
+	var u contract.Usage
+	require.NoError(t, json.Unmarshal(body, &u))
+	require.Len(t, u.Accounts, 1)
+	assert.Equal(t, "acc_fam", u.Accounts[0].Account)
+	assert.Greater(t, u.Accounts[0].Bytes, int64(200), "the account's key, the person and the reminder")
 }
 
 // The hub reads the outbox over HTTP: the worker's rings appear (also while a request waits), an ack forgets them,

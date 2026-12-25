@@ -7,7 +7,7 @@ name: Reminders
 description: >-
   Reminders that ring your phone and watch as a call, once or repeating, for you or shared with others of the
   family (each of them is rung); answer to hear it, decline to snooze. Also links to a phone.
-version: "2.4.0"
+version: "2.5.0"
 http:
   port: 8080
   health: /healthz
@@ -54,6 +54,8 @@ person_delete: true
 # The rings (calls) and the links (alerts) go out through the hub: the module writes them to its outbox
 # (docs/API.md, "The ring" and "Links").
 notify: [alert, call]
+# The module serves GET /hub/v1/usage: the bytes it keeps for each family, for the hub's resources page.
+usage: true
 tab:
   title:
     en: Reminders

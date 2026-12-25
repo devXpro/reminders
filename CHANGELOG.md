@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 2.5.0
+
+The bytes each family keeps, for the hub's resources page. Needs Family Hub v1.20.0.
+
+- `usage: true`: the module serves `GET /hub/v1/usage` (scope `usage`), the size of each family's records (their BSON
+  size, summed by family in the database) and of what belongs to no family. Sizes only, never content; the answer is
+  kept 5 minutes.
+
 ## 2.4.0 - 2026-12-16
 
 The tab's content for the hub's visual polish. Needs Family Hub v1.15.0.

@@ -147,6 +147,7 @@ fields):
 | `GET /hub/v1/tab/page?section=&row=` | `tab` | one row's page (below): a `contract.TabPage`, or 404 `{"error":"gone","message"}` when the person does not see the reminder |
 | `POST /hub/v1/tab/action` | `tab` | `{"section","row","action"}` → 200 `{"document","toast"}`, or a 4xx `{"error","message"}` with a sentence in the person's language |
 | `GET`, `POST /hub/v1/forms/{form}` | `form` | the forms `new_reminder`, `edit_reminder` and `edit_repeating_reminder` (below): what it needs now, and its values |
+| `GET /hub/v1/usage` | `usage` | `contract.Usage`: the bytes of each account's records (their BSON size, summed by account in the database: the account's key, people, reminders, calls and waiting items) and, as `shared`, of the records that are no account's (the worker's lease, the graves of deleted families and people); sizes only, measured at most every 5 minutes |
 | `DELETE /hub/v1/account` | `delete` | everything of the account, its waiting items too |
 | `DELETE /hub/v1/person/{person}` | `delete` | below |
 

@@ -1,6 +1,6 @@
 // Package server is the module's main process over HTTP: health, the MCP tools and the hub's /hub/v1 endpoints
-// (status, setup, delete, the outbox and its results, the tab and its form). Every door but health checks the hub's signed token
-// before anything is routed (family-hub docs/CONTRACT.md).
+// (status, setup, delete, the outbox and its results, the tab and its form, the usage). Every door but health
+// checks the hub's signed token before anything is routed (family-hub docs/CONTRACT.md).
 package server
 
 import (
@@ -80,7 +80,19 @@ func New(cfg Config) http.Handler {
 	form := func(h http.HandlerFunc) http.Handler { return v.Middleware(contract.ScopeForm)(s.limited(s.seen(h))) }
 	mux.Handle("GET "+contract.PathForm, form(s.form))
 	mux.Handle("POST "+contract.PathForm, form(s.formSubmit))
+	mux.Handle("GET "+contract.PathUsage, v.Middleware(contract.ScopeUsage)(http.HandlerFunc(s.usage)))
 	return mux
+}
+
+// usage: the bytes kept for each account and for no one, for the hub's resources page (sizes only).
+func (s *server) usage(w http.ResponseWriter, r *http.Request) {
+	u, err := s.svc.Usage(r.Context())
+	if err != nil {
+		s.log.Error("the usage could not be measured", "err", err)
+		writeJSON(w, http.StatusInternalServerError, hubError{Error: "internal", Message: "the usage could not be measured"})
+		return
+	}
+	writeJSON(w, http.StatusOK, u)
 }
 
 // seen records the person of a verified identity (MCP and the tab) as a known person of the account, under the

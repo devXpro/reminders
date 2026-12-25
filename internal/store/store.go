@@ -252,4 +252,15 @@ type Store interface {
 
 	// Lease takes or renews the named lease for holder until the given time, when it is free, expired or its own.
 	Lease(ctx context.Context, name, holder string, now, until int64) (bool, error)
+
+	// Usage is the bytes of the stored records (their BSON size) by account, and of those that are no account's.
+	// It reads every record once: the caller keeps the answer a while.
+	Usage(ctx context.Context) (Usage, error)
+}
+
+// Usage is the size of the module's records: Accounts by account id (only accounts that hold records), Shared
+// the records that belong to no account (leases, graves of deleted accounts and people).
+type Usage struct {
+	Accounts map[string]int64
+	Shared   int64
 }

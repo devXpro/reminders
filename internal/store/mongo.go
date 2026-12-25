@@ -471,6 +471,43 @@ func (m *Mongo) Graves(ctx context.Context, now int64) ([]Grave, error) {
 	return decodeAll[Grave](ctx, cur, err)
 }
 
+// usageAccount is the field that names the account in each collection; a collection not here (leases, graves, any
+// other) is no account's.
+var usageAccount = map[string]string{"accounts": "$_id", "persons": "$acc", "reminders": "$acc", "runs": "$acc", "outbox": "$acc"}
+
+// Usage implements Store: per collection, the BSON size of its documents summed by account on the server.
+func (m *Mongo) Usage(ctx context.Context) (Usage, error) {
+	names, err := m.db.ListCollectionNames(ctx, bson.M{"type": "collection"})
+	if err != nil {
+		return Usage{}, fmt.Errorf("store: usage: %w", err)
+	}
+	u := Usage{Accounts: map[string]int64{}}
+	for _, name := range names {
+		var by any // nil: the whole collection in one group
+		if field, ok := usageAccount[name]; ok {
+			by = field
+		}
+		cur, err := m.c(name).Aggregate(ctx, mongo.Pipeline{
+			{{Key: "$group", Value: bson.M{"_id": by, "bytes": bson.M{"$sum": bson.M{"$bsonSize": "$$ROOT"}}}}},
+		})
+		groups, err := decodeAll[struct {
+			Acc   any   `bson:"_id"`
+			Bytes int64 `bson:"bytes"`
+		}](ctx, cur, err)
+		if err != nil {
+			return Usage{}, fmt.Errorf("store: usage of %s: %w", name, err)
+		}
+		for _, g := range groups {
+			if acc, ok := g.Acc.(string); ok && acc != "" {
+				u.Accounts[acc] += g.Bytes
+			} else {
+				u.Shared += g.Bytes
+			}
+		}
+	}
+	return u, nil
+}
+
 // Lease implements Store.
 func (m *Mongo) Lease(ctx context.Context, name, holder string, now, until int64) (bool, error) {
 	_, err := m.c("leases").UpdateOne(ctx,
